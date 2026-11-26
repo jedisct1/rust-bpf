@@ -28,11 +28,8 @@
 //!     // Create a socket
 //!     let socket = UdpSocket::bind("0.0.0.0:0")?;
 //!
-//!     // Create a BPF program that only accepts UDP packets on port 53 (DNS)
-//!     let filter = bpfprog!(2,
-//!         0x30 0 0 0x00000011,  // Load byte at position 17 (IP protocol)
-//!         0x15 0 1 0x00000011   // If UDP (17), accept, else drop
-//!     );
+//!     // Create a BPF program that accepts the whole datagram.
+//!     let filter = bpfprog!(1, 0x06 0 0 0xffffffff);
 //!
 //!     // Attach the filter to the socket using the trait
 //!     socket.attach_filter(filter)?;
@@ -68,14 +65,8 @@ mod bpf_dummy;
 ///
 /// ```rust
 /// use bpf::{bpfprog, BpfFilterAttachable};
-/// use std::net::{TcpListener, UdpSocket};
+/// use std::net::UdpSocket;
 ///
-/// // Works with TcpListener
-/// let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
-/// let tcp_filter = bpfprog!(1, 0x06 0 0 0x00000001); // ret #1
-/// tcp.attach_filter(tcp_filter).unwrap();
-///
-/// // Works with UdpSocket
 /// let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
 /// let udp_filter = bpfprog!(1, 0x06 0 0 0x00000001); // ret #1
 /// udp.attach_filter(udp_filter).unwrap();

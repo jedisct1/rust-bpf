@@ -5,7 +5,6 @@ version = "0.1.5"
 authors = ["Frank Denis <github@pureftpd.org>"]
 description = "Attach, lock, and detach classic Berkeley Packet Filter (BPF) programs on Linux sockets"
 license = "ISC"
-homepage = "https://github.com/jedisct1/rust-bpf"
 repository = "https://github.com/jedisct1/rust-bpf"
 categories = ["os::unix-apis"]
 edition = "2021"

@@ -2,7 +2,6 @@ use libc::{c_int, c_ushort, c_void, setsockopt, socklen_t, SOL_SOCKET};
 use std::io::Error;
 use std::mem::size_of_val;
 use std::os::unix::io::RawFd;
-use std::ptr::null;
 
 /// Represents a single BPF instruction (operation).
 ///
@@ -12,7 +11,6 @@ use std::ptr::null;
 /// - 8-bit jump targets for true/false conditions
 /// - a 32-bit immediate constant value (k)
 ///
-/// The memory layout must match the kernel's expectation, so we use `repr(C)`.
 #[repr(C)]
 #[derive(Debug, Clone)]
 pub struct Op {
@@ -51,11 +49,9 @@ impl Op {
 
 /// Represents a complete BPF program, consisting of a sequence of operations.
 ///
-/// This struct directly maps to the Linux kernel's `sock_fprog` structure.
 /// A program is an array of BPF instructions that are executed sequentially
 /// by the kernel to filter packets.
 ///
-/// The memory layout must match the kernel's expectation, so we use `repr(C)`.
 /// The struct manages the memory of the operations to ensure safety.
 #[repr(C)]
 #[derive(Debug)]
@@ -185,13 +181,17 @@ macro_rules! bpfprog {
 /// This function is safe to call, but internally uses unsafe code to interact
 /// with the operating system. The `fd` must refer to a valid socket.
 pub fn attach_filter(fd: RawFd, prog: Prog) -> Result<(), Error> {
+    let filter = libc::sock_fprog {
+        len: prog.len,
+        filter: prog.filter.cast(),
+    };
     let ret = unsafe {
         setsockopt(
             fd as c_int,
             SOL_SOCKET,
             SO_ATTACH_FILTER,
-            &prog as *const _ as *const c_void,
-            size_of_val(&prog) as socklen_t,
+            &filter as *const _ as *const c_void,
+            size_of_val(&filter) as socklen_t,
         )
     };
 
@@ -234,7 +234,16 @@ pub fn attach_filter(fd: RawFd, prog: Prog) -> Result<(), Error> {
 /// This function is safe to call, but internally uses unsafe code to interact
 /// with the operating system. The `fd` must refer to a valid socket.
 pub fn detach_filter(fd: RawFd) -> Result<(), Error> {
-    let ret = unsafe { setsockopt(fd as c_int, SOL_SOCKET, SO_DETACH_FILTER, null(), 0) };
+    let zero: c_int = 0;
+    let ret = unsafe {
+        setsockopt(
+            fd as c_int,
+            SOL_SOCKET,
+            SO_DETACH_FILTER,
+            &zero as *const _ as *const c_void,
+            size_of_val(&zero) as socklen_t,
+        )
+    };
 
     if ret == 0 {
         Ok(())
