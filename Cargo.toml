@@ -11,4 +11,4 @@ edition = "2021"
 include = ["/src/**/*.rs", "/README.md", "/LICENSE"]
 
 [dependencies]
-libc = "0.2.189"
+libc = "0.2.191"
